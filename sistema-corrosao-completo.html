@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema PCM Corrosão — Gestão + Laboratório</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { border:3px solid #f3f3f3; border-top:3px solid #ea580c; border-radius:50%; width:36px; height:36px; animation:spin 1s linear infinite; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .fade-in { animation: fadeIn 0.25s ease both; }
+    @media print {
+      #viewHome,#viewPCM,#viewLabNav,#labTabBar,#labNavBtns,.no-print{display:none!important;}
+      #reportContent{border:none!important;box-shadow:none!important;}
+      body{background:white!important;}
+    }
+    .lab-tab.active{background:#f9fafb;color:#1e293b;}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 text-sm">
+
+<!-- HOME -->
+<div id="viewHome" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col">
+  <div class="flex-1 flex flex-col items-center justify-center px-6 py-16">
+    <div class="flex items-center gap-4 mb-12">
+      <div class="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl flex items-center justify-center shadow-2xl">
+        <svg class="w-9 h-9 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+      </div>
+      <div>
+        <h1 class="text-3xl font-bold text-white tracking-tight">Sistema PCM Corrosão</h1>
+        <p class="text-slate-400 text-sm mt-0.5">Manutenção Preditiva e Corretiva · Laboratório de Corrosão</p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
+      <button onclick="showView('pcm')" class="group bg-gradient-to-br from-orange-600 to-red-700 hover:from-orange-500 hover:to-red-600 rounded-2xl p-8 text-left text-white shadow-2xl transition-all duration-200 hover:scale-[1.02]">
+        <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center mb-5">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        </div>
+        <h2 class="text-xl font-bold mb-2">Sistema de Gestão PCM</h2>
+        <p class="text-orange-100 text-sm leading-relaxed mb-5">Registro de casos de corrosão, análise automática com IA offline, diagrama Ishikawa, gráficos e exportação CSV.</p>
+        <div class="flex items-center gap-2 text-sm font-medium text-orange-200">Acessar sistema →</div>
+        <div class="mt-3 flex gap-3 text-xs text-orange-200/70">📊 PCM · 🤖 IA Offline · 🐟 Ishikawa</div>
+      </button>
+      <button onclick="showView('lab')" class="group bg-gradient-to-br from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 rounded-2xl p-8 text-left text-white shadow-2xl transition-all duration-200 hover:scale-[1.02]">
+        <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center mb-5">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+        </div>
+        <h2 class="text-xl font-bold mb-2">Calculadora de Laboratório</h2>
+        <p class="text-blue-100 text-sm leading-relaxed mb-5">Tempo de ensaio, área exposta, taxa por perda de massa (ASTM G31) e taxa eletroquímica (ASTM G102). Relatório exportável.</p>
+        <div class="flex items-center gap-2 text-sm font-medium text-blue-200">Abrir calculadora →</div>
+        <div class="mt-3 flex gap-3 text-xs text-blue-200/70">ASTM G31 · ASTM G102 · PDF</div>
+      </button>
+    </div>
+    <div class="flex flex-wrap justify-center gap-2 mt-10 text-xs text-slate-500">
+      <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1">100% offline</span>
+      <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1">Sem instalação</span>
+      <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1">TPC = K·W/(ρ·A·t)</span>
+      <span class="bg-slate-800 border border-slate-700 rounded-full px-3 py-1">TC = K·Icorr·EW/D</span>
+    </div>
+  </div>
+  <footer class="text-center text-xs text-slate-600 py-4">Dados locais no navegador · Sistema PCM de Gestão de Corrosão</footer>
+</div>
+
+
+<!-- PCM -->
+<div id="viewPCM" class="hidden min-h-screen bg-slate-50">
+  <div class="max-w-7xl mx-auto p-6">
+    <header class="mb-6">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+          <button onclick="showView('home')" class="text-sm text-slate-500 hover:text-slate-700">← Início</button>
+          <div class="w-14 h-14 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">PCM</div>
+          <div>
+            <h1 class="text-2xl font-bold text-slate-800">Sistema de Gestão de Corrosão</h1>
+            <p class="text-sm text-slate-500">Registro e análise para manutenção preditiva · IA Offline</p>
+          </div>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button id="btnTabList" onclick="switchPCMTab('list')" class="px-4 py-2 rounded-lg bg-orange-600 text-white">Registros</button>
+          <button id="btnTabCharts" onclick="switchPCMTab('charts')" class="px-4 py-2 rounded-lg bg-white text-slate-700 border border-slate-200">Análises</button>
+          <button onclick="newIssue()" class="bg-orange-600 text-white px-5 py-2 rounded-lg hover:bg-orange-700">Novo Registro</button>
+          <button onclick="exportCSV()" class="border border-slate-300 bg-white px-4 py-2 rounded-lg hover:bg-slate-50">Exportar CSV</button>
+          <button onclick="clearData()" class="border border-red-300 text-red-600 bg-white px-4 py-2 rounded-lg hover:bg-red-50">Limpar Dados</button>
+        </div>
+      </div>
+    </header>
+    <div id="pcmTabList" class="grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-lg font-semibold mb-4" id="formTitle">Novo Registro</h2>
+          <form id="corrosionForm" class="space-y-3">
+            <input type="hidden" id="issueId">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Título *</label><input type="text" id="fTitle" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Equipamento</label>
+                <select id="fEquipment" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option>Tubulação</option><option>Tanque</option><option>Vaso de pressão</option><option>Trocador de calor</option><option>Bomba</option><option>Válvula</option><option>Estrutura metálica</option><option>Reator</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Local / TAG</label><input type="text" id="fLocation" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo de Corrosão</label>
+                <select id="fCorrosionType" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option>Uniforme</option><option>Pitting</option><option>Galvânica</option><option>Intergranular</option><option>Por frestas</option><option>Sob tensão</option><option>Erosão</option><option>Fadiga</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Severidade</label>
+                <select id="fSeverity" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option>Baixa</option><option selected>Moderada</option><option>Alta</option><option>Crítica</option>
+                </select>
+              </div>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Material</label><input type="text" id="fMaterial" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ex: Aço carbono"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Espessura (mm)</label><input type="number" step="0.01" id="fThickness" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+              <div><label class="block text-xs font-medium text-slate-700 mb-1">Taxa (mm/ano)</label><input type="number" step="0.01" id="fRate" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Descrição</label><textarea id="fDescription" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Status</label>
+              <select id="fStatus" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-sm">
+                <option>Aberta</option><option>Em inspeção</option><option>Em tratamento</option><option>Concluída</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Imagens</label><input type="file" id="fImages" accept="image/*" multiple class="w-full text-xs"></div>
+            <div class="flex gap-2 pt-1">
+              <button type="submit" class="flex-1 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700">Salvar</button>
+              <button type="button" onclick="cancelEdit()" class="flex-1 border px-4 py-2 rounded-lg hover:bg-slate-50">Cancelar</button>
+            </div>
+            <div id="formMsg" class="hidden text-xs text-green-600 bg-green-50 px-3 py-2 rounded text-center">✓ Salvo!</div>
+          </form>
+        </div>
+      </div>
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-lg shadow-md p-4 mb-4">
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" id="searchQ" oninput="renderList()" placeholder="Pesquisar..." class="px-3 py-2 border rounded-lg text-sm">
+            <select id="filterSev" onchange="renderList()" class="px-2 py-2 border rounded-lg text-sm"><option value="">Todas severidades</option><option>Baixa</option><option>Moderada</option><option>Alta</option><option>Crítica</option></select>
+            <select id="filterStat" onchange="renderList()" class="px-2 py-2 border rounded-lg text-sm"><option value="">Todos status</option><option>Aberta</option><option>Em inspeção</option><option>Em tratamento</option><option>Concluída</option></select>
+          </div>
+        </div>
+        <div id="issueList"></div>
+      </div>
+    </div>
+    <div id="pcmTabCharts" class="hidden space-y-6">
+      <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-semibold mb-4">Análise PCM</h2>
+        <div class="grid grid-cols-4 gap-4">
+          <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-lg"><div class="text-xs text-orange-700">Total</div><div id="kpiTotal" class="text-3xl font-bold text-orange-900">0</div></div>
+          <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-lg"><div class="text-xs text-red-700">Críticos</div><div id="kpiCritical" class="text-3xl font-bold text-red-900">0</div></div>
+          <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 p-4 rounded-lg"><div class="text-xs text-yellow-700">Abertos</div><div id="kpiOpen" class="text-3xl font-bold text-yellow-900">0</div></div>
+          <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg"><div class="text-xs text-blue-700">Taxa Média (mm/ano)</div><div id="kpiRate" class="text-3xl font-bold text-blue-900">0.00</div></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow-md p-6"><h3 class="font-semibold mb-4">Equipamentos</h3><canvas id="chartEquipment"></canvas></div>
+        <div class="bg-white rounded-lg shadow-md p-6"><h3 class="font-semibold mb-4">Tipos de Corrosão</h3><canvas id="chartType"></canvas></div>
+      </div>
+    </div>
+    <footer class="mt-12 text-xs text-slate-400 text-center">Dados armazenados localmente no navegador</footer>
+  </div>
+</div>
+
+
+<!-- LAB -->
+<div id="viewLab" class="hidden min-h-screen bg-slate-50">
+  <header id="viewLabNav" class="bg-slate-800 text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center gap-4">
+      <button onclick="showView('home')" class="text-slate-300 hover:text-white text-sm">← Início</button>
+      <div class="w-px h-6 bg-slate-600"></div>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Calculadora de Laboratório</h1>
+          <p class="text-xs text-slate-400">ASTM G31 · ASTM G102</p>
+        </div>
+      </div>
+      <div id="labTimeIndicator" class="ml-auto hidden items-center gap-2 bg-green-700/30 border border-green-600 rounded-lg px-3 py-1.5 text-xs">
+        ⏱ <span id="labTimeLabel" class="text-green-300 font-mono"></span>
+      </div>
+    </div>
+    <div id="labTabBar" class="max-w-6xl mx-auto px-6">
+      <div class="flex gap-1">
+        <button onclick="switchLabTab('time')" id="ltTime" class="lab-tab active px-5 py-3 text-sm font-medium rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-700">⏱ Tempo</button>
+        <button onclick="switchLabTab('area')" id="ltArea" class="lab-tab px-5 py-3 text-sm font-medium rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-700">📐 Área</button>
+        <button onclick="switchLabTab('mass')" id="ltMass" class="lab-tab px-5 py-3 text-sm font-medium rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-700">⚗️ Perda de Massa</button>
+        <button onclick="switchLabTab('electro')" id="ltElectro" class="lab-tab px-5 py-3 text-sm font-medium rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-700">⚡ Eletroquímica</button>
+        <button onclick="switchLabTab('report')" id="ltReport" class="lab-tab px-5 py-3 text-sm font-medium rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-700">📋 Relatório</button>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-6 py-8">
+    <div class="bg-white rounded-b-xl rounded-tr-xl shadow-sm border border-slate-200 p-6 md:p-8">
+
+      <!-- TAB TEMPO -->
+      <div id="labTabTime">
+        <div class="text-center mb-6"><h2 class="text-xl font-semibold text-slate-800">Cálculo Tempo de Ensaio</h2><p class="text-sm text-slate-500 mt-1">Insira as datas de início e término</p></div>
+        <div class="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto mb-6">
+          <div class="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+            <div class="bg-blue-700 text-white text-center py-2 text-sm font-semibold">Data Início</div>
+            <div class="grid grid-cols-2 border-b border-slate-200 text-xs text-slate-500"><div class="text-center py-1 border-r border-slate-200">(DD/MM/AAAA)</div><div class="text-center py-1">(HH:MM)</div></div>
+            <div class="grid grid-cols-2"><div class="border-r border-slate-200 p-2"><input type="date" id="lStartDate" oninput="calcTime()" class="w-full text-sm text-center border-0 outline-none bg-transparent"></div><div class="p-2"><input type="time" id="lStartTime" oninput="calcTime()" class="w-full text-sm text-center border-0 outline-none bg-transparent"></div></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+            <div class="bg-blue-700 text-white text-center py-2 text-sm font-semibold">Data Término</div>
+            <div class="grid grid-cols-2 border-b border-slate-200 text-xs text-slate-500"><div class="text-center py-1 border-r border-slate-200">(DD/MM/AAAA)</div><div class="text-center py-1">(HH:MM)</div></div>
+            <div class="grid grid-cols-2"><div class="border-r border-slate-200 p-2"><input type="date" id="lEndDate" oninput="calcTime()" class="w-full text-sm text-center border-0 outline-none bg-transparent"></div><div class="p-2"><input type="time" id="lEndTime" oninput="calcTime()" class="w-full text-sm text-center border-0 outline-none bg-transparent"></div></div>
+          </div>
+        </div>
+        <div class="flex justify-center mb-6">
+          <div id="timeResult" class="flex items-center gap-4 px-8 py-5 rounded-lg border-2 bg-slate-50 border-slate-200 transition-all">
+            <span class="text-3xl" id="timeIcon">⏳</span>
+            <div><p class="text-xs text-slate-500 uppercase tracking-wide">Tempo Total de Ensaio</p><p id="timeResultVal" class="text-2xl font-bold font-mono mt-0.5 text-slate-400">— aguardando datas —</p></div>
+          </div>
+        </div>
+        <div id="timeBreakdown" class="hidden max-w-2xl mx-auto bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+          <div class="grid grid-cols-3 gap-4 text-center text-sm">
+            <div><p class="text-blue-500 text-xs">Horas</p><p id="tbHours" class="font-bold text-blue-800"></p></div>
+            <div><p class="text-blue-500 text-xs">Dias</p><p id="tbDays" class="font-bold text-blue-800"></p></div>
+            <div><p class="text-blue-500 text-xs">Semanas</p><p id="tbWeeks" class="font-bold text-blue-800"></p></div>
+          </div>
+        </div>
+        <p class="text-xs text-slate-400 text-center">O tempo calculado é automaticamente usado no cálculo de Taxa por Perda de Massa.</p>
+      </div>
+
+      <!-- TAB AREA -->
+      <div id="labTabArea" class="hidden">
+        <div class="text-center mb-6"><h2 class="text-xl font-semibold text-slate-800">Cálculo de Área Exposta</h2><p class="text-sm text-slate-500 mt-1">Dimensões em centímetros (cm)</p></div>
+        <div class="flex justify-center gap-10 text-slate-500 mb-6">
+          <div class="flex flex-col items-center gap-1"><svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="40" cy="22" rx="28" ry="10"/><ellipse cx="40" cy="58" rx="28" ry="10"/><line x1="12" y1="22" x2="12" y2="58"/><line x1="68" y1="22" x2="68" y2="58"/><text x="33" y="44" font-size="9" fill="#64748b" stroke="none">H</text><text x="52" y="20" font-size="9" fill="#64748b" stroke="none">Ø</text></svg><span class="text-xs font-medium">Cilíndrica</span></div>
+          <div class="flex flex-col items-center gap-1"><svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2"><rect x="15" y="28" width="40" height="38"/><line x1="15" y1="28" x2="28" y2="12"/><line x1="55" y1="28" x2="68" y2="12"/><line x1="55" y1="66" x2="68" y2="50"/><line x1="28" y1="12" x2="68" y2="12"/><line x1="68" y1="12" x2="68" y2="50"/><text x="31" y="50" font-size="9" fill="#64748b" stroke="none">L</text><text x="17" y="50" font-size="9" fill="#64748b" stroke="none">H</text></svg><span class="text-xs font-medium">Cúbica</span></div>
+          <div class="flex flex-col items-center gap-1"><svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="30" width="45" height="35"/><line x1="10" y1="30" x2="22" y2="14"/><line x1="55" y1="30" x2="67" y2="14"/><line x1="55" y1="65" x2="67" y2="49"/><line x1="22" y1="14" x2="67" y2="14"/><line x1="67" y1="14" x2="67" y2="49"/><text x="13" y="50" font-size="8" fill="#64748b" stroke="none">H</text><text x="29" y="72" font-size="8" fill="#64748b" stroke="none">L</text><text x="60" y="34" font-size="8" fill="#64748b" stroke="none">W</text></svg><span class="text-xs font-medium">Retangular</span></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-700 text-white"><th class="border border-slate-600 px-2 py-2 w-8">#</th><th class="border border-slate-600 px-2 py-2 w-28">Amostra</th><th class="border border-slate-600 px-2 py-2" colspan="4">Dimensões (cm)</th><th class="border border-slate-600 px-2 py-2 w-36">Área Exposta</th><th class="border border-slate-600 px-2 py-2 w-36">Qtd. Solução</th></tr>
+              <tr class="bg-slate-600 text-white"><th class="border border-slate-500 px-1 py-1"></th><th class="border border-slate-500 px-1 py-1">Forma</th><th class="border border-slate-500 px-1 py-1 w-16">H</th><th class="border border-slate-500 px-1 py-1 w-16">Ø / L</th><th class="border border-slate-500 px-1 py-1 w-16">W</th><th class="border border-slate-500 px-1 py-1 w-4"></th><th class="border border-slate-500 px-1 py-1">cm²</th><th class="border border-slate-500 px-1 py-1">ml</th></tr>
+            </thead>
+            <tbody id="areaTableBody"></tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-400 text-center mt-4">Cilíndrica: A = π·Ø·H + π·(Ø/2)² | Cúbica: A = 4·L·H + L² | Retangular: A = 2·(L·W + L·H + W·H) | Solução = Área × 20 ml/cm²</p>
+      </div>
+
+      <!-- TAB PERDA DE MASSA -->
+      <div id="labTabMass" class="hidden">
+        <div class="text-center mb-4"><h2 class="text-xl font-semibold text-slate-800">Cálculo de Taxa de Corrosão por Perda de Massa</h2><p class="text-sm text-slate-500 mt-1">TPC = K·W / (ρ·A·t) — K = 87600 (ASTM G31)</p></div>
+        <div class="flex gap-4 max-w-3xl mx-auto mb-4">
+          <div id="massTimeStatus" class="flex-1 rounded-lg px-4 py-2 text-xs text-center bg-amber-50 border border-amber-300 text-amber-700">Tempo: configure na aba Tempo</div>
+          <div id="massAreaStatus" class="flex-1 rounded-lg px-4 py-2 text-xs text-center bg-blue-50 border border-blue-200 text-blue-700">Áreas: 0/5 configuradas</div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-amber-800 text-white"><th class="border border-amber-700 px-2 py-2">#</th><th class="border border-amber-700 px-2 py-2">Amostra</th><th class="border border-amber-700 px-2 py-2">ρ (g/cm³)</th><th class="border border-amber-700 px-2 py-2">t (h)</th><th class="border border-amber-700 px-2 py-2">A (cm²)</th><th class="border border-amber-700 px-2 py-2">M. Inicial (g)</th><th class="border border-amber-700 px-2 py-2">M. Final (g)</th><th class="border border-amber-700 px-2 py-2">Taxa (mm/ano)</th></tr>
+            </thead>
+            <tbody id="massTableBody"></tbody>
+          </table>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto mt-6">
+          <div id="massMeanBox" class="rounded-lg border-2 px-6 py-4 text-center bg-slate-50 border-slate-200"><p class="text-xs text-slate-500 uppercase tracking-wide mb-1">Taxa de Corrosão Média</p><p id="massMeanVal" class="text-xl font-bold font-mono text-slate-300">—</p></div>
+          <div id="massStdBox" class="rounded-lg border-2 px-6 py-4 text-center bg-slate-50 border-slate-200"><p class="text-xs text-slate-500 uppercase tracking-wide mb-1">Desvio Padrão</p><p id="massStdVal" class="text-xl font-bold font-mono text-slate-300">—</p></div>
+        </div>
+        <div class="max-w-xs mx-auto bg-white border-2 border-amber-300 rounded-xl px-8 py-5 text-center shadow-sm mt-6">
+          <p class="text-2xl font-serif italic">TPC = <span class="border-b-2 border-slate-700">K · W</span></p>
+          <p class="text-2xl font-serif italic">ρ · A · t</p>
+          <p class="text-xs text-slate-500 mt-3">K=87600 · W=perda (g) · ρ=densidade · A=área · t=tempo</p>
+        </div>
+      </div>
+
+      <!-- TAB ELETROQUIMICA -->
+      <div id="labTabElectro" class="hidden">
+        <div class="text-center mb-4"><h2 class="text-xl font-semibold text-slate-800">Cálculo de Taxa de Corrosão Eletroquímica</h2><p class="text-sm text-slate-500 mt-1">TC = K·Icorr·EW / D — K = 3,272×10⁻³ (ASTM G102)</p></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-600 text-white"><th class="border border-slate-500 px-2 py-2">#</th><th class="border border-slate-500 px-2 py-2" colspan="2">I (corrente)</th><th class="border border-slate-500 px-2 py-2">Área Eletrodo</th><th class="border border-slate-500 px-2 py-2">Massa Atômica</th><th class="border border-slate-500 px-2 py-2">Nº Elétrons</th><th class="border border-slate-500 px-2 py-2">Densidade</th><th class="border border-slate-500 px-2 py-2">TC (mm/ano)</th></tr>
+              <tr class="bg-slate-500 text-white"><th class="border border-slate-400 px-1 py-1"></th><th class="border border-slate-400 px-1 py-1">valor</th><th class="border border-slate-400 px-1 py-1">×10^n A</th><th class="border border-slate-400 px-1 py-1">cm²</th><th class="border border-slate-400 px-1 py-1">g/mol</th><th class="border border-slate-400 px-1 py-1">e⁻/mol</th><th class="border border-slate-400 px-1 py-1">g/cm³</th><th class="border border-slate-400 px-1 py-1">resultado</th></tr>
+            </thead>
+            <tbody id="electroTableBody"></tbody>
+          </table>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto mt-6">
+          <div id="electroMeanBox" class="rounded-lg border-2 px-6 py-4 text-center bg-slate-50 border-slate-200"><p class="text-xs text-slate-500 uppercase tracking-wide mb-1">Taxa de Corrosão Média</p><p id="electroMeanVal" class="text-xl font-bold font-mono text-slate-300">—</p></div>
+          <div id="electroStdBox" class="rounded-lg border-2 px-6 py-4 text-center bg-slate-50 border-slate-200"><p class="text-xs text-slate-500 uppercase tracking-wide mb-1">Desvio Padrão</p><p id="electroStdVal" class="text-xl font-bold font-mono text-slate-300">—</p></div>
+        </div>
+        <div class="max-w-xs mx-auto bg-white border-2 border-slate-400 rounded-xl px-8 py-5 text-center shadow-sm mt-6">
+          <p class="text-2xl font-serif italic">TC = <span class="border-b-2 border-slate-700">K · Icorr · EW</span></p>
+          <p class="text-2xl font-serif italic">D</p>
+          <p class="text-xs text-slate-500 mt-3">K=3,272×10⁻³ · Icorr=I/Área (µA/cm²) · EW=MA/n · D=densidade</p>
+        </div>
+      </div>
+
+      <!-- TAB RELATORIO -->
+      <div id="labTabReport" class="hidden">
+        <div id="reportEmpty" class="text-center py-20 text-slate-400"><p class="text-4xl mb-4">📋</p><p class="text-lg font-medium">Nenhum dado calculado ainda</p><p class="text-sm mt-2">Preencha os dados nas abas anteriores.</p></div>
+        <div id="reportFull" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div><h2 class="text-xl font-semibold text-slate-800">Relatório de Laboratório</h2><p class="text-sm text-slate-500">Resumo completo dos cálculos</p></div>
+            <div class="flex gap-3">
+              <button onclick="window.print()" class="bg-slate-700 text-white px-4 py-2 rounded-lg hover:bg-slate-800 text-sm">🖨️ Imprimir / PDF</button>
+              <button onclick="downloadReport()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">⬇️ Baixar HTML</button>
+            </div>
+          </div>
+          <div id="reportContent" class="bg-white border border-slate-200 rounded-xl p-8"></div>
+          <p class="text-xs text-center text-slate-400">Para PDF: Imprimir → Salvar como PDF.</p>
+        </div>
+      </div>
+
+    </div>
+    <div id="labNavBtns" class="flex justify-between mt-4">
+      <button onclick="labPrev()" id="labBtnPrev" class="px-4 py-2 text-sm text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-30" disabled>← Anterior</button>
+      <button onclick="labNext()" id="labBtnNext" class="px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700">Próximo →</button>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="modalDetail" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between"><h2 class="text-lg font-semibold">Detalhes</h2><button onclick="closeModal('modalDetail')" class="text-2xl leading-none">&times;</button></div>
+    <div id="modalDetailBody" class="p-6"></div>
+  </div>
+</div>
+<div id="modalAI" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-lg max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between"><h2 class="text-lg font-semibold">🤖 Análise Automática — IA Offline</h2><button onclick="closeModal('modalAI')" class="text-2xl leading-none">&times;</button></div>
+    <div id="modalAIBody" class="p-6"></div>
+  </div>
+</div>
+
+
+<script>
+// ── ROUTING ──────────────────────────────────────────────────────────────────
+function showView(v){
+  ['Home','PCM','Lab'].forEach(n=>document.getElementById('view'+n).classList.add('hidden'));
+  document.getElementById('view'+v.charAt(0).toUpperCase()+v.slice(1)).classList.remove('hidden');
+  if(v==='pcm') renderList();
+  if(v==='lab'){renderAreaTable();renderMassTable();renderElectroTable();}
+}
+function $(id){return document.getElementById(id);}
+function closeModal(id){$(id).classList.add('hidden');}
+
+// ── PCM ───────────────────────────────────────────────────────────────────────
+const PCM_KEY='corrosion_v2';
+let issues=JSON.parse(localStorage.getItem(PCM_KEY)||'[]');
+let imageData=[];
+let pcmCharts={};
+
+function savePCM(){localStorage.setItem(PCM_KEY,JSON.stringify(issues));}
+function sevColor(s){return {Baixa:'bg-blue-100 text-blue-800',Moderada:'bg-yellow-100 text-yellow-800',Alta:'bg-orange-100 text-orange-800',Crítica:'bg-red-100 text-red-800'}[s]||'bg-slate-100';}
+function statColor(s){return {'Aberta':'bg-slate-100','Em inspeção':'bg-blue-100 text-blue-800','Em tratamento':'bg-yellow-100 text-yellow-800','Concluída':'bg-green-100 text-green-800'}[s]||'';}
+
+function switchPCMTab(t){
+  $('pcmTabList').classList.toggle('hidden',t!=='list');
+  $('pcmTabCharts').classList.toggle('hidden',t!=='charts');
+  $('btnTabList').className=`px-4 py-2 rounded-lg ${t==='list'?'bg-orange-600 text-white':'bg-white text-slate-700 border border-slate-200'}`;
+  $('btnTabCharts').className=`px-4 py-2 rounded-lg ${t==='charts'?'bg-orange-600 text-white':'bg-white text-slate-700 border border-slate-200'}`;
+  if(t==='charts') renderCharts();
+}
+function newIssue(){$('corrosionForm').reset();$('issueId').value='';imageData=[];$('formTitle').textContent='Novo Registro';window.scrollTo({top:0,behavior:'smooth'});}
+function cancelEdit(){$('corrosionForm').reset();$('issueId').value='';imageData=[];$('formTitle').textContent='Novo Registro';}
+
+function renderList(){
+  const q=$('searchQ').value.toLowerCase(),sev=$('filterSev').value,stat=$('filterStat').value;
+  const fl=issues.filter(i=>{const txt=(i.title+' '+(i.location||'')+' '+(i.description||'')).toLowerCase();return(!q||txt.includes(q))&&(!sev||i.severity===sev)&&(!stat||i.status===stat);});
+  const el=$('issueList');
+  if(!fl.length){el.innerHTML='<div class="bg-white p-8 rounded shadow text-center text-slate-500">Nenhum registro encontrado</div>';return;}
+  el.innerHTML='';
+  fl.forEach(i=>{
+    const d=document.createElement('div');
+    d.className='bg-white rounded shadow p-4 hover:shadow-lg mb-3 fade-in';
+    d.innerHTML=`<div class="flex gap-4"><div class="w-16 h-16 rounded bg-slate-100 flex-shrink-0 overflow-hidden">${i.images&&i.images.length?`<img src="${i.images[0]}" class="w-full h-full object-cover">`:'<div class="h-full flex items-center justify-center text-xs text-slate-300">📷</div>'}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start mb-1 gap-2"><div><h3 class="font-semibold text-sm">${i.title}</h3><div class="text-xs text-slate-500">${i.equipment} · ${i.corrosionType}</div></div><div class="flex gap-1 flex-shrink-0"><span class="text-xs px-2 py-0.5 rounded ${sevColor(i.severity)}">${i.severity}</span><span class="text-xs px-2 py-0.5 rounded ${statColor(i.status)}">${i.status}</span></div></div>${i.corrosionRate?`<div class="text-xs text-slate-600 mb-1">Taxa: <strong>${i.corrosionRate} mm/ano</strong></div>`:''}<div class="flex gap-2 mt-2 flex-wrap"><button onclick="viewIssue('${i.id}')" class="text-xs border px-3 py-1 rounded hover:bg-slate-50">Ver</button><button onclick="editIssue('${i.id}')" class="text-xs border px-3 py-1 rounded hover:bg-slate-50">Editar</button><button onclick="runAI('${i.id}')" class="text-xs border border-purple-300 bg-purple-50 text-purple-700 px-3 py-1 rounded hover:bg-purple-100">🤖 Analisar</button><button onclick="delIssue('${i.id}')" class="text-xs border border-red-200 text-red-600 px-3 py-1 rounded hover:bg-red-50">Excluir</button></div></div></div>`;
+    el.appendChild(d);
+  });
+}
+
+function viewIssue(id){
+  const i=issues.find(x=>x.id===id);if(!i) return;
+  $('modalDetailBody').innerHTML=`<h3 class="font-semibold text-lg mb-4">${i.title}</h3><div class="grid grid-cols-2 gap-3 text-sm mb-4"><div><b>Equipamento:</b> ${i.equipment}</div><div><b>Local:</b> ${i.location||'—'}</div><div><b>Tipo:</b> ${i.corrosionType}</div><div><b>Severidade:</b> ${i.severity}</div>${i.thickness?`<div><b>Espessura:</b> ${i.thickness} mm</div>`:''}${i.corrosionRate?`<div><b>Taxa:</b> ${i.corrosionRate} mm/ano</div>`:''}<div><b>Status:</b> ${i.status}</div></div>${i.description?`<p class="text-sm mb-4 text-slate-600">${i.description}</p>`:''}${i.aiAnalysis?`<div class="border-t pt-4 mt-4"><h4 class="font-semibold mb-2 text-sm">🤖 Análise:</h4><div class="bg-purple-50 p-4 rounded text-xs max-h-80 overflow-y-auto">${i.aiAnalysis}</div></div>`:''}${i.images&&i.images.length?`<div class="mt-4 grid grid-cols-2 gap-2">${i.images.map(img=>`<img src="${img}" class="rounded w-full object-cover max-h-40">`).join('')}</div>`:''}`;
+  $('modalDetail').classList.remove('hidden');
+}
+
+function editIssue(id){
+  const i=issues.find(x=>x.id===id);if(!i) return;
+  $('issueId').value=i.id;$('fTitle').value=i.title;$('fEquipment').value=i.equipment;$('fLocation').value=i.location||'';$('fCorrosionType').value=i.corrosionType;$('fSeverity').value=i.severity;$('fMaterial').value=i.material||'';$('fThickness').value=i.thickness||'';$('fRate').value=i.corrosionRate||'';$('fDescription').value=i.description||'';$('fStatus').value=i.status;
+  $('formTitle').textContent='Editar Registro';$('pcmTabList').classList.remove('hidden');$('pcmTabCharts').classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'});
+}
+function delIssue(id){if(!confirm('Excluir?')) return;issues=issues.filter(i=>i.id!==id);savePCM();renderList();}
+function exportCSV(){
+  if(!issues.length){alert('Nenhum registro.');return;}
+  const h=['ID','Título','Equipamento','Local','Tipo','Severidade','Material','Espessura','Taxa','Descrição','Status','Criado'];
+  const rows=issues.map(i=>[i.id,i.title,i.equipment,i.location||'',i.corrosionType,i.severity,i.material||'',i.thickness||'',i.corrosionRate||'',i.description||'',i.status,i.createdAt]);
+  const csv=[h,...rows].map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`corrosao_${new Date().toISOString().split('T')[0]}.csv`;a.click();
+}
+function clearData(){if(!confirm('Limpar todos os dados?')) return;issues=[];savePCM();renderList();}
+
+$('fImages').onchange=async e=>{imageData=[];for(let f of e.target.files){const r=new FileReader();imageData.push(await new Promise(ok=>{r.onload=()=>ok(r.result);r.readAsDataURL(f);}));}};
+
+$('corrosionForm').onsubmit=async e=>{
+  e.preventDefault();
+  const id=$('issueId').value||crypto.randomUUID(),ex=issues.find(i=>i.id===id);
+  const issue={id,title:$('fTitle').value||'Sem título',equipment:$('fEquipment').value,location:$('fLocation').value,corrosionType:$('fCorrosionType').value,severity:$('fSeverity').value,material:$('fMaterial').value,thickness:$('fThickness').value?+$('fThickness').value:null,corrosionRate:$('fRate').value?+$('fRate').value:null,description:$('fDescription').value,status:$('fStatus').value,images:imageData.length?imageData:ex&&ex.images?ex.images:[],aiAnalysis:ex?ex.aiAnalysis:null,createdAt:ex?ex.createdAt:new Date().toISOString()};
+  if(ex) issues[issues.findIndex(i=>i.id===id)]=issue; else issues.unshift(issue);
+  savePCM();renderList();cancelEdit();
+  $('formMsg').classList.remove('hidden');setTimeout(()=>$('formMsg').classList.add('hidden'),2000);
+};
+
+function renderCharts(){
+  $('kpiTotal').textContent=issues.length;
+  $('kpiCritical').textContent=issues.filter(i=>i.severity==='Crítica').length;
+  $('kpiOpen').textContent=issues.filter(i=>i.status==='Aberta').length;
+  const rates=issues.map(i=>i.corrosionRate).filter(r=>r!=null);
+  $('kpiRate').textContent=rates.length?(rates.reduce((a,b)=>a+b,0)/rates.length).toFixed(2):'0.00';
+  const equipCount={},typeCount={};
+  issues.forEach(i=>{equipCount[i.equipment]=(equipCount[i.equipment]||0)+1;typeCount[i.corrosionType]=(typeCount[i.corrosionType]||0)+1;});
+  ['chartEquipment','chartType'].forEach(id=>{if(pcmCharts[id]){pcmCharts[id].destroy();delete pcmCharts[id];}});
+  const colors=['#f97316','#ef4444','#3b82f6','#22c55e','#a855f7','#f59e0b','#06b6d4','#ec4899'];
+  if(Object.keys(equipCount).length) pcmCharts.chartEquipment=new Chart($('chartEquipment'),{type:'doughnut',data:{labels:Object.keys(equipCount),datasets:[{data:Object.values(equipCount),backgroundColor:colors}]},options:{plugins:{legend:{position:'right'}}}});
+  if(Object.keys(typeCount).length) pcmCharts.chartType=new Chart($('chartType'),{type:'bar',data:{labels:Object.keys(typeCount),datasets:[{label:'Ocorrências',data:Object.values(typeCount),backgroundColor:'#f97316'}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+}
+
+// ── IA OFFLINE ────────────────────────────────────────────────────────────────
+function runAI(id){
+  const issue=issues.find(i=>i.id===id);if(!issue) return;
+  $('modalAI').classList.remove('hidden');
+  $('modalAIBody').innerHTML='<div class="flex flex-col items-center py-12"><div class="spinner mb-4"></div><p>Analisando...</p></div>';
+  setTimeout(()=>{
+    const html=genAnalysis(issue);
+    issues[issues.findIndex(i=>i.id===id)].aiAnalysis=html;savePCM();$('modalAIBody').innerHTML=html;
+  },1500);
+}
+function genAnalysis(issue){
+  const risco=calcRisk(issue),causas=gen6M(issue),recs=genRecs(issue),plano=genPlano();
+  const rc=risco==='CRÍTICO'?'red':'orange';
+  return `<div class="space-y-5">
+    <div class="bg-blue-50 p-4 rounded-lg"><h3 class="font-semibold text-base mb-2">📊 Resumo</h3><p class="text-xs">Corrosão tipo <strong>${issue.corrosionType}</strong> em ${issue.equipment.toLowerCase()}. Risco: <strong class="text-${rc}-600">${risco}</strong>.${issue.corrosionRate?` Taxa: ${issue.corrosionRate} mm/ano.`:''}</p></div>
+    <div class="bg-white border rounded-lg p-4"><h3 class="font-semibold text-base mb-3">🔍 Análise 6M (Ishikawa)</h3><div class="grid grid-cols-2 gap-4">${[['blue','🔧 Método',causas.metodo],['orange','⚙️ Máquina',causas.maquina],['purple','🧪 Material',causas.material],['green','👷 Mão de Obra',causas.maoObra],['yellow','📏 Medida',causas.medida],['teal','🌡️ Meio Ambiente',causas.meioAmbiente]].map(([c,t,l])=>`<div class="border-l-4 border-${c}-500 pl-3"><h4 class="font-semibold text-xs text-${c}-700">${t}</h4><ul class="text-xs mt-1 space-y-0.5">${l.map(x=>`<li>• ${x}</li>`).join('')}</ul></div>`).join('')}</div></div>
+    <div class="bg-${rc}-50 border border-${rc}-200 p-4 rounded-lg"><h3 class="font-semibold text-base mb-1">⚠️ Risco: <strong class="text-${rc}-600">${risco}</strong></h3><p class="text-xs">${{CRÍTICO:'Ação imediata. Risco de falha estrutural.',ALTO:'Prioridade nas próximas 48-72h.',MÉDIO:'Programar em até 30 dias.',BAIXO:'Incluir em próxima manutenção.'}[risco]}</p></div>
+    <div class="bg-white border rounded-lg p-4"><h3 class="font-semibold text-base mb-2">💡 Recomendações</h3><ol class="text-xs space-y-1">${recs.map((r,i)=>`<li><strong>${i+1}.</strong> ${r}</li>`).join('')}</ol></div>
+    <div class="bg-white border rounded-lg p-4"><h3 class="font-semibold text-base mb-2">📋 Plano de Ação</h3><div class="space-y-2 text-xs"><div><h4 class="font-semibold text-red-600">⏱ Curto Prazo</h4><ul>${plano.curto.map(a=>`<li>• ${a}</li>`).join('')}</ul></div><div><h4 class="font-semibold text-orange-600">📅 Médio Prazo</h4><ul>${plano.medio.map(a=>`<li>• ${a}</li>`).join('')}</ul></div><div><h4 class="font-semibold text-blue-600">🎯 Longo Prazo</h4><ul>${plano.longo.map(a=>`<li>• ${a}</li>`).join('')}</ul></div></div></div>
+    <div class="bg-green-50 p-3 rounded text-xs text-green-800">✓ IA Offline — 100% gratuita e offline.</div>
+  </div>`;
+}
+function calcRisk(i){let s=({Baixa:1,Moderada:2,Alta:3,Crítica:4}[i.severity]||2);if(i.corrosionRate>1)s+=2;else if(i.corrosionRate>0.5)s+=1;if(['Vaso de pressão','Reator','Tubulação'].includes(i.equipment))s+=1;return s>=6?'CRÍTICO':s>=4?'ALTO':s>=2?'MÉDIO':'BAIXO';}
+function gen6M(i){
+  const c={metodo:[],maquina:[],material:[],maoObra:[],medida:[],meioAmbiente:[]};
+  const t={Uniforme:{metodo:['Falta de proteção catódica','Pintura inadequada'],material:['Liga incompatível'],meioAmbiente:['Exposição à umidade','Presença de eletrólitos']},Pitting:{metodo:['Limpeza inadequada','Manutenção insuficiente'],material:['Defeitos no revestimento'],meioAmbiente:['Íons cloreto','Água estagnada']},Galvânica:{metodo:['Especificação incorreta','Isolamento ausente'],material:['Metais dissimilares'],meioAmbiente:['Eletrólito condutor']},Erosão:{maquina:['Velocidade excessiva','Turbulência'],metodo:['Filtração inadequada'],material:['Baixa resistência à abrasão']}};
+  const tp=t[i.corrosionType]||{};Object.keys(tp).forEach(k=>c[k].push(...tp[k]));
+  if(i.equipment==='Tubulação'){c.maquina.push('Vibrações mecânicas');c.medida.push('Monitoramento irregular');}
+  if(i.equipment==='Tanque')c.meioAmbiente.push('Condensação interna');
+  if(i.corrosionRate>0.5){c.medida.push('Falta de inspeção periódica');c.maoObra.push('Treinamento insuficiente');}
+  if(!c.metodo.length)c.metodo.push('Procedimento desatualizado');if(!c.maquina.length)c.maquina.push('Desgaste natural');if(!c.material.length)c.material.push('Envelhecimento');if(!c.maoObra.length)c.maoObra.push('Capacitação necessária');if(!c.medida.length)c.medida.push('Calibração requerida');if(!c.meioAmbiente.length)c.meioAmbiente.push('Condições adversas');
+  return c;
+}
+function genRecs(i){
+  const r=[];if(i.severity==='Crítica'){r.push('🔴 URGENTE: Avaliar segurança estrutural');r.push('Ultrassom imediatamente');}
+  const tr={Pitting:['Revestimento epóxi','Proteção catódica por anodos'],Galvânica:['Isoladores dielétricos','Revestimento isolante'],Uniforme:['Renovar pintura','Proteção catódica'],Erosão:['Reduzir velocidade','Instalar filtros']};
+  if(tr[i.corrosionType])r.push(...tr[i.corrosionType]);
+  if(i.corrosionRate>0.5){r.push('Aumentar frequência de inspeções');r.push('Avaliar substituição');}
+  r.push('Documentar intervenções','Treinar equipe');return r;
+}
+function genPlano(){return{curto:['Limpar e fotografar (0-7 dias)','Medir espessura (0-7 dias)','Tratamento temporário (0-15 dias)'],medio:['Inspeção periódica (1-3 meses)','Revestimento definitivo (1-3 meses)','Revisar procedimentos (2-3 meses)'],longo:['Substituição por material resistente (3-12 meses)','Monitoramento contínuo (6-12 meses)','Plano preditivo (6-12 meses)']};}
+
+// ── LAB ───────────────────────────────────────────────────────────────────────
+const LAB_TABS=['time','area','mass','electro','report'];
+let labTabIdx=0;
+let labData={startDate:'',startTime:'',endDate:'',endTime:'',testTimeHours:null,samples:Array.from({length:5},()=>({shape:'',h:'',d:'',l:'',w:'',area:null,solQty:null,density:'',massIni:'',massFin:'',rate:null,curVal:'',curExp:'-6',elecArea:'',atomMass:'',electrons:'',elecDens:'',tc:null}))};
+
+function switchLabTab(t){
+  labTabIdx=LAB_TABS.indexOf(t);
+  LAB_TABS.forEach((tab,i)=>{
+    const pid='labTab'+tab.charAt(0).toUpperCase()+tab.slice(1);
+    const bid='lt'+tab.charAt(0).toUpperCase()+tab.slice(1);
+    $(pid).classList.toggle('hidden',i!==labTabIdx);
+    $(bid).classList.toggle('active',i===labTabIdx);
+    $(bid).classList.toggle('text-slate-400',i!==labTabIdx);
+    $(bid).classList.toggle('hover:text-white',i!==labTabIdx);
+    $(bid).classList.toggle('hover:bg-slate-700',i!==labTabIdx);
+  });
+  $('labBtnPrev').disabled=labTabIdx===0;
+  $('labBtnNext').disabled=labTabIdx===LAB_TABS.length-1;
+  if(t==='mass') renderMassTable();
+  if(t==='electro') renderElectroTable();
+  if(t==='report') renderReport();
+}
+function labPrev(){if(labTabIdx>0)switchLabTab(LAB_TABS[labTabIdx-1]);}
+function labNext(){if(labTabIdx<LAB_TABS.length-1)switchLabTab(LAB_TABS[labTabIdx+1]);}
+
+// ── TEMPO ─────────────────────────────────────────────────────────────────────
+function calcTime(){
+  const sd=$('lStartDate').value,st=$('lStartTime').value,ed=$('lEndDate').value,et=$('lEndTime').value;
+  Object.assign(labData,{startDate:sd,startTime:st,endDate:ed,endTime:et});
+  if(!sd||!st||!ed||!et){labData.testTimeHours=null;resetTimeUI();return;}
+  const hours=(new Date(ed+'T'+et)-new Date(sd+'T'+st))/3600000;
+  if(hours<=0){labData.testTimeHours=null;resetTimeUI();return;}
+  labData.testTimeHours=hours;
+  $('timeResult').className='flex items-center gap-4 px-8 py-5 rounded-lg border-2 bg-green-50 border-green-400 transition-all';
+  $('timeResultVal').className='text-2xl font-bold font-mono mt-0.5 text-green-700';
+  $('timeResultVal').textContent=hours.toFixed(6)+' h';
+  $('timeBreakdown').classList.remove('hidden');
+  $('tbHours').textContent=hours.toFixed(4);$('tbDays').textContent=(hours/24).toFixed(4);$('tbWeeks').textContent=(hours/168).toFixed(4);
+  $('labTimeIndicator').classList.remove('hidden');$('labTimeIndicator').classList.add('flex');
+  $('labTimeLabel').textContent=hours.toFixed(2)+' h';
+}
+function resetTimeUI(){
+  $('timeResult').className='flex items-center gap-4 px-8 py-5 rounded-lg border-2 bg-slate-50 border-slate-200 transition-all';
+  $('timeResultVal').className='text-2xl font-bold font-mono mt-0.5 text-slate-400';
+  $('timeResultVal').textContent='— aguardando datas —';
+  $('timeBreakdown').classList.add('hidden');
+  $('labTimeIndicator').classList.add('hidden');$('labTimeIndicator').classList.remove('flex');
+}
+
+// ── AREA ──────────────────────────────────────────────────────────────────────
+function computeArea(s){
+  const H=parseFloat(s.h),D=parseFloat(s.d),L=parseFloat(s.l),W=parseFloat(s.w);let area=null;
+  if(s.shape==='cilindrica'&&!isNaN(H)&&!isNaN(D)&&H>0&&D>0) area=Math.PI*D*H+Math.PI*(D/2)**2;
+  else if(s.shape==='cubica'&&!isNaN(H)&&!isNaN(L)&&H>0&&L>0) area=4*L*H+L*L;
+  else if(s.shape==='retangular'&&!isNaN(H)&&!isNaN(L)&&!isNaN(W)&&H>0&&L>0&&W>0) area=2*(L*W+L*H+W*H);
+  s.area=area;s.solQty=area!==null?area*20:null;
+}
+function renderAreaTable(){
+  const tb=$('areaTableBody');tb.innerHTML='';
+  labData.samples.forEach((s,i)=>{
+    const tr=document.createElement('tr');tr.className=i%2===0?'bg-white':'bg-slate-50';
+    tr.innerHTML=`<td class="border border-slate-200 px-2 py-2 text-center font-medium text-slate-500">${i+1}</td>
+      <td class="border border-slate-200 px-1 py-1"><select onchange="setShape(${i},this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 bg-white"><option value="" ${!s.shape?'selected':''}>—</option><option value="cilindrica" ${s.shape==='cilindrica'?'selected':''}>Cilíndrica</option><option value="cubica" ${s.shape==='cubica'?'selected':''}>Cúbica</option><option value="retangular" ${s.shape==='retangular'?'selected':''}>Retangular</option></select></td>
+      <td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.h}" placeholder="H" ${!s.shape?'disabled':''} oninput="setAreaField(${i},'h',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center disabled:bg-slate-100"></td>
+      <td class="border border-slate-200 px-1 py-1">${s.shape==='cilindrica'?`<input type="number" value="${s.d}" placeholder="Ø" oninput="setAreaField(${i},'d',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center">`:s.shape==='cubica'||s.shape==='retangular'?`<input type="number" value="${s.l}" placeholder="L" oninput="setAreaField(${i},'l',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center">`:`<input disabled class="w-full text-xs border border-slate-200 rounded px-1 py-1 text-center bg-slate-100">`}</td>
+      <td class="border border-slate-200 px-1 py-1">${s.shape==='retangular'?`<input type="number" value="${s.w}" placeholder="W" oninput="setAreaField(${i},'w',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center">`:`<input disabled placeholder="—" class="w-full text-xs border border-slate-200 rounded px-1 py-1 text-center bg-slate-100">`}</td>
+      <td class="border border-slate-200 px-1 py-1"></td>
+      <td class="border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.area!==null?'text-green-700':'text-slate-300'}">${s.area!==null?s.area.toFixed(7)+' cm²':'— cm²'}</td>
+      <td class="border border-slate-200 px-2 py-2 text-center font-mono text-xs ${s.solQty!==null?'text-blue-700':'text-slate-300'}">${s.solQty!==null?s.solQty.toFixed(4)+' ml':'— ml'}</td>`;
+    tb.appendChild(tr);
+  });
+}
+function setShape(i,shape){const s=labData.samples[i];s.shape=shape;s.h='';s.d='';s.l='';s.w='';s.area=null;s.solQty=null;renderAreaTable();}
+function setAreaField(i,f,v){labData.samples[i][f]=v;computeArea(labData.samples[i]);const s=labData.samples[i];const rows=$('areaTableBody').querySelectorAll('tr');if(rows[i]){const cells=rows[i].querySelectorAll('td');cells[6].className=`border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.area!==null?'text-green-700':'text-slate-300'}`;cells[6].textContent=s.area!==null?s.area.toFixed(7)+' cm²':'— cm²';cells[7].className=`border border-slate-200 px-2 py-2 text-center font-mono text-xs ${s.solQty!==null?'text-blue-700':'text-slate-300'}`;cells[7].textContent=s.solQty!==null?s.solQty.toFixed(4)+' ml':'— ml';}}
+
+// ── PERDA DE MASSA ────────────────────────────────────────────────────────────
+function computeRate(s){const K=87600,rho=parseFloat(s.density),mi=parseFloat(s.massIni),mf=parseFloat(s.massFin),area=s.area,t=labData.testTimeHours;if(isNaN(rho)||isNaN(mi)||isNaN(mf)||!area||!t||rho<=0||area<=0||t<=0){s.rate=null;return;}const W=mi-mf;if(W<=0){s.rate=null;return;}s.rate=K*W/(rho*area*t);}
+function renderMassTable(){
+  const t=labData.testTimeHours;
+  $('massTimeStatus').className=`flex-1 rounded-lg px-4 py-2 text-xs text-center ${t?'bg-green-50 border border-green-300 text-green-700':'bg-amber-50 border border-amber-300 text-amber-700'}`;
+  $('massTimeStatus').textContent=t?`Tempo: ${t.toFixed(4)} h`:'Tempo: configure na aba Tempo';
+  $('massAreaStatus').textContent=`Áreas: ${labData.samples.filter(s=>s.area!==null).length}/5 configuradas`;
+  const tb=$('massTableBody');tb.innerHTML='';
+  labData.samples.forEach((s,i)=>{
+    const sn=s.shape?s.shape.charAt(0).toUpperCase()+s.shape.slice(1):'—';
+    const tr=document.createElement('tr');tr.className=i%2===0?'bg-white':'bg-orange-50';
+    tr.innerHTML=`<td class="border border-slate-200 px-2 py-2 text-center text-slate-500">${i+1}</td><td class="border border-slate-200 px-2 py-2 text-center text-xs text-amber-700 font-medium">${sn}</td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.density}" placeholder="g/cm³" oninput="setMassField(${i},'density',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-2 py-2 text-center font-mono text-xs ${t?'text-slate-600':'text-slate-300'}">${t?t.toFixed(2):'—'}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono text-xs ${s.area!==null?'text-green-700':'text-slate-300'}">${s.area!==null?s.area.toFixed(4):'—'}</td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.massIni}" placeholder="g" oninput="setMassField(${i},'massIni',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.massFin}" placeholder="g" oninput="setMassField(${i},'massFin',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.rate!==null?'text-red-700 bg-red-50':'text-slate-300'}">${s.rate!==null?s.rate.toFixed(7):'—'}</td>`;
+    tb.appendChild(tr);
+  });
+  updateMassStats();
+}
+function setMassField(i,f,v){labData.samples[i][f]=v;computeRate(labData.samples[i]);const s=labData.samples[i];const rows=$('massTableBody').querySelectorAll('tr');if(rows[i]){const cells=rows[i].querySelectorAll('td');cells[7].className=`border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.rate!==null?'text-red-700 bg-red-50':'text-slate-300'}`;cells[7].textContent=s.rate!==null?s.rate.toFixed(7):'—';}updateMassStats();}
+function calcStats(vals){const v=vals.filter(x=>x!==null&&!isNaN(x));if(!v.length)return{mean:null,std:null};const m=v.reduce((a,b)=>a+b,0)/v.length;return{mean:m,std:v.length>1?Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length):null};}
+function updateMassStats(){
+  const {mean:m,std:s}=calcStats(labData.samples.map(x=>x.rate));
+  $('massMeanVal').textContent=m!==null?m.toFixed(9)+' mm/ano':'—';$('massMeanVal').className=`text-xl font-bold font-mono ${m!==null?'text-amber-800':'text-slate-300'}`;
+  $('massMeanBox').className=`rounded-lg border-2 px-6 py-4 text-center ${m!==null?'bg-amber-50 border-amber-400':'bg-slate-50 border-slate-200'}`;
+  $('massStdVal').textContent=s!==null?'± '+s.toFixed(9):m!==null?'— (≥2 amostras)':'—';$('massStdVal').className=`text-xl font-bold font-mono ${s!==null?'text-slate-700':'text-slate-300'}`;
+  $('massStdBox').className=`rounded-lg border-2 px-6 py-4 text-center ${s!==null?'bg-slate-100 border-slate-400':'bg-slate-50 border-slate-200'}`;
+}
+
+// ── ELETROQUÍMICA ─────────────────────────────────────────────────────────────
+function computeTC(s){const K=3.272e-3,I=parseFloat(s.curVal)*Math.pow(10,parseFloat(s.curExp)),A=parseFloat(s.elecArea),MA=parseFloat(s.atomMass),n=parseFloat(s.electrons),D=parseFloat(s.elecDens);if([I,A,MA,n,D].some(isNaN)||A<=0||n<=0||D<=0){s.tc=null;return;}s.tc=K*(I/A)*(MA/n)/D;}
+function renderElectroTable(){
+  const tb=$('electroTableBody');tb.innerHTML='';
+  labData.samples.forEach((s,i)=>{
+    const tr=document.createElement('tr');tr.className=i%2===0?'bg-white':'bg-slate-50';
+    tr.innerHTML=`<td class="border border-slate-200 px-2 py-2 text-center text-slate-500">${i+1}</td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.curVal}" placeholder="valor" oninput="setElectroField(${i},'curVal',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-1 py-1"><select onchange="setElectroField(${i},'curExp',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 bg-white">${['-3','-4','-5','-6','-7','-8'].map(e=>`<option value="${e}" ${s.curExp===e?'selected':''}>${e} A</option>`).join('')}</select></td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.elecArea}" placeholder="cm²" oninput="setElectroField(${i},'elecArea',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.atomMass}" placeholder="g/mol" oninput="setElectroField(${i},'atomMass',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.electrons}" placeholder="e⁻/mol" oninput="setElectroField(${i},'electrons',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-1 py-1"><input type="number" value="${s.elecDens}" placeholder="g/cm³" oninput="setElectroField(${i},'elecDens',this.value)" class="w-full text-xs border border-slate-300 rounded px-1 py-1 text-center"></td><td class="border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.tc!==null?'text-purple-700 bg-purple-50':'text-slate-400'}">${s.tc!==null?s.tc.toFixed(6):'insira valores'}</td>`;
+    tb.appendChild(tr);
+  });
+  updateElectroStats();
+}
+function setElectroField(i,f,v){labData.samples[i][f]=v;computeTC(labData.samples[i]);const s=labData.samples[i];const rows=$('electroTableBody').querySelectorAll('tr');if(rows[i]){const cells=rows[i].querySelectorAll('td');cells[7].className=`border border-slate-200 px-2 py-2 text-center font-mono font-semibold text-xs ${s.tc!==null?'text-purple-700 bg-purple-50':'text-slate-400'}`;cells[7].textContent=s.tc!==null?s.tc.toFixed(6):'insira valores';}updateElectroStats();}
+function updateElectroStats(){
+  const {mean:m,std:s}=calcStats(labData.samples.map(x=>x.tc));
+  $('electroMeanVal').textContent=m!==null?m.toFixed(6)+' mm/ano':'—';$('electroMeanVal').className=`text-xl font-bold font-mono ${m!==null?'text-purple-800':'text-slate-300'}`;
+  $('electroMeanBox').className=`rounded-lg border-2 px-6 py-4 text-center ${m!==null?'bg-purple-50 border-purple-400':'bg-slate-50 border-slate-200'}`;
+  $('electroStdVal').textContent=s!==null?'± '+s.toFixed(6):m!==null?'— (≥2 amostras)':'—';$('electroStdVal').className=`text-xl font-bold font-mono ${s!==null?'text-slate-700':'text-slate-300'}`;
+  $('electroStdBox').className=`rounded-lg border-2 px-6 py-4 text-center ${s!==null?'bg-slate-100 border-slate-400':'bg-slate-50 border-slate-200'}`;
+}
+
+// ── RELATÓRIO ─────────────────────────────────────────────────────────────────
+function renderReport(){
+  const d=labData,hasData=d.testTimeHours!==null||d.samples.some(s=>s.area!==null||s.rate!==null||s.tc!==null);
+  $('reportEmpty').classList.toggle('hidden',hasData);$('reportFull').classList.toggle('hidden',!hasData);
+  if(!hasData) return;
+  const {mean:mM,std:mS}=calcStats(d.samples.map(s=>s.rate));
+  const {mean:eM,std:eS}=calcStats(d.samples.map(s=>s.tc));
+  let html=`<div class="text-center border-b-2 border-slate-700 pb-6 mb-6"><h1 class="text-2xl font-bold text-slate-800">Relatório de Laboratório de Corrosão</h1><p class="text-sm text-slate-500 mt-1">Gerado em: ${new Date().toLocaleString('pt-BR')}</p></div>`;
+  if(d.testTimeHours!==null) html+=`<section class="mb-6"><h2 class="text-base font-semibold text-slate-700 border-l-4 border-blue-500 pl-3 mb-3">1. Tempo de Ensaio</h2><div class="grid grid-cols-3 gap-4 text-sm"><div class="bg-slate-50 rounded-lg p-3 text-center"><p class="text-xs text-slate-500">Início</p><p class="font-medium">${d.startDate} ${d.startTime}</p></div><div class="bg-slate-50 rounded-lg p-3 text-center"><p class="text-xs text-slate-500">Término</p><p class="font-medium">${d.endDate} ${d.endTime}</p></div><div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center"><p class="text-xs text-blue-500">Tempo Total</p><p class="font-bold text-blue-800 font-mono">${d.testTimeHours.toFixed(6)} h</p></div></div></section>`;
+  if(d.samples.some(s=>s.area!==null)) html+=`<section class="mb-6"><h2 class="text-base font-semibold text-slate-700 border-l-4 border-green-500 pl-3 mb-3">2. Área Exposta</h2><table class="w-full text-xs border-collapse"><thead><tr class="bg-slate-600 text-white"><th class="border border-slate-500 px-3 py-2">#</th><th class="border border-slate-500 px-3 py-2">Forma</th><th class="border border-slate-500 px-3 py-2">Dimensões (cm)</th><th class="border border-slate-500 px-3 py-2">Área (cm²)</th><th class="border border-slate-500 px-3 py-2">Solução (ml)</th></tr></thead><tbody>${d.samples.map((s,i)=>{if(!s.shape)return'';const dims=s.shape==='cilindrica'?`H=${s.h}, Ø=${s.d}`:s.shape==='cubica'?`H=${s.h}, L=${s.l}`:`H=${s.h}, L=${s.l}, W=${s.w}`;return`<tr class="${i%2===0?'bg-white':'bg-slate-50'}"><td class="border border-slate-200 px-3 py-2 text-center">${i+1}</td><td class="border border-slate-200 px-3 py-2 text-center capitalize">${s.shape}</td><td class="border border-slate-200 px-3 py-2 text-center font-mono">${dims}</td><td class="border border-slate-200 px-3 py-2 text-center font-mono font-semibold text-green-700">${s.area!==null?s.area.toFixed(7):'—'}</td><td class="border border-slate-200 px-3 py-2 text-center font-mono text-blue-700">${s.solQty!==null?s.solQty.toFixed(4):'—'}</td></tr>`;}).join('')}</tbody></table></section>`;
+  if(d.samples.some(s=>s.rate!==null)) html+=`<section class="mb-6"><h2 class="text-base font-semibold text-slate-700 border-l-4 border-amber-500 pl-3 mb-3">3. Taxa por Perda de Massa — TPC = K·W / (ρ·A·t)</h2><table class="w-full text-xs border-collapse mb-4"><thead><tr class="bg-amber-800 text-white"><th class="border border-amber-700 px-2 py-2">#</th><th class="border border-amber-700 px-2 py-2">Forma</th><th class="border border-amber-700 px-2 py-2">ρ</th><th class="border border-amber-700 px-2 py-2">t (h)</th><th class="border border-amber-700 px-2 py-2">A (cm²)</th><th class="border border-amber-700 px-2 py-2">M.Ini</th><th class="border border-amber-700 px-2 py-2">M.Fin</th><th class="border border-amber-700 px-2 py-2">Taxa (mm/ano)</th></tr></thead><tbody>${d.samples.map((s,i)=>{if(!s.density&&!s.massIni)return'';return`<tr class="${i%2===0?'bg-white':'bg-orange-50'}"><td class="border border-slate-200 px-2 py-2 text-center">${i+1}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.shape||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.density||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono">${d.testTimeHours?d.testTimeHours.toFixed(2):'—'}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono">${s.area!==null?s.area.toFixed(4):'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.massIni||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.massFin||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono font-bold text-red-700">${s.rate!==null?s.rate.toFixed(7):'—'}</td></tr>`;}).join('')}</tbody></table><div class="flex gap-4"><div class="flex-1 bg-amber-50 border border-amber-300 rounded-lg p-3 text-center"><p class="text-xs text-amber-600">Taxa Média</p><p class="font-bold font-mono text-amber-800 text-sm">${mM!==null?mM.toFixed(9)+' mm/ano':'—'}</p></div><div class="flex-1 bg-slate-100 border border-slate-300 rounded-lg p-3 text-center"><p class="text-xs text-slate-500">Desvio Padrão</p><p class="font-bold font-mono text-slate-700 text-sm">${mS!==null?'± '+mS.toFixed(9):'—'}</p></div></div></section>`;
+  if(d.samples.some(s=>s.tc!==null)) html+=`<section class="mb-6"><h2 class="text-base font-semibold text-slate-700 border-l-4 border-purple-500 pl-3 mb-3">4. Taxa Eletroquímica — TC = K·Icorr·EW / D</h2><table class="w-full text-xs border-collapse mb-4"><thead><tr class="bg-slate-600 text-white"><th class="border border-slate-500 px-2 py-2">#</th><th class="border border-slate-500 px-2 py-2">I (A)</th><th class="border border-slate-500 px-2 py-2">Área (cm²)</th><th class="border border-slate-500 px-2 py-2">MA</th><th class="border border-slate-500 px-2 py-2">n</th><th class="border border-slate-500 px-2 py-2">D</th><th class="border border-slate-500 px-2 py-2">TC (mm/ano)</th></tr></thead><tbody>${d.samples.map((s,i)=>{if(!s.curVal)return'';const I=(parseFloat(s.curVal)*Math.pow(10,parseFloat(s.curExp))).toExponential(3);return`<tr class="${i%2===0?'bg-white':'bg-slate-50'}"><td class="border border-slate-200 px-2 py-2 text-center">${i+1}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono">${I}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.elecArea||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.atomMass||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.electrons||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center">${s.elecDens||'—'}</td><td class="border border-slate-200 px-2 py-2 text-center font-mono font-bold text-purple-700">${s.tc!==null?s.tc.toFixed(6):'—'}</td></tr>`;}).join('')}</tbody></table><div class="flex gap-4"><div class="flex-1 bg-purple-50 border border-purple-300 rounded-lg p-3 text-center"><p class="text-xs text-purple-600">Taxa Média</p><p class="font-bold font-mono text-purple-800 text-sm">${eM!==null?eM.toFixed(6)+' mm/ano':'—'}</p></div><div class="flex-1 bg-slate-100 border border-slate-300 rounded-lg p-3 text-center"><p class="text-xs text-slate-500">Desvio Padrão</p><p class="font-bold font-mono text-slate-700 text-sm">${eS!==null?'± '+eS.toFixed(6):'—'}</p></div></div></section>`;
+  html+=`<div class="border-t border-slate-200 pt-4 text-xs text-slate-400 text-center"><p>Sistema PCM de Gestão de Corrosão | Relatório automático</p><p class="mt-1">ASTM G31 (Perda de Massa) · ASTM G102 (Eletroquímica)</p></div>`;
+  $('reportContent').innerHTML=html;
+}
+
+function downloadReport(){
+  const content=$('reportContent').innerHTML;
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório Laboratório de Corrosão</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#1e293b;max-width:900px;margin:0 auto;padding:20px;}h1{text-align:center;font-size:18px;border-bottom:2px solid #374151;padding-bottom:8px;}h2{font-size:13px;color:#374151;margin-top:16px;}table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11px;}th{background:#374151;color:white;padding:5px 8px;text-align:center;}td{border:1px solid #d1d5db;padding:4px 8px;text-align:center;}tr:nth-child(even) td{background:#f9fafb;}.font-mono{font-family:monospace;}.font-bold{font-weight:bold;}</style></head><body>${content}</body></html>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download=`relatorio-corrosao-${new Date().toISOString().split('T')[0]}.html`;a.click();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderList();
+</script>
+</body>
+</html>

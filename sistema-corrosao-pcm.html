@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Gestão de Corrosão - PCM com IA Offline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #ea580c;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-7xl mx-auto p-6">
+    <header class="mb-6">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg">
+            PCM
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold text-slate-800">Sistema de Gestão de Corrosão + IA Offline</h1>
+            <p class="text-sm text-slate-500">Análise inteligente automática - 100% gratuita e offline</p>
+          </div>
+        </div>
+        <div class="flex gap-3 flex-wrap">
+          <button id="btnTabList" class="px-4 py-2 rounded-lg bg-orange-600 text-white">Registros</button>
+          <button id="btnTabCharts" class="px-4 py-2 rounded-lg bg-white text-slate-700">Análises</button>
+          <button id="btnNew" class="bg-orange-600 text-white px-5 py-2 rounded-lg hover:bg-orange-700">Novo Registro</button>
+          <button id="btnExport" class="border border-slate-300 bg-white px-4 py-2 rounded-lg">Exportar CSV</button>
+          <button id="btnClear" class="border border-red-300 text-red-600 bg-white px-4 py-2 rounded-lg">Limpar Dados</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="tabList" class="grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-lg font-semibold text-slate-800 mb-4">Novo Registro de Corrosão</h2>
+          <form id="corrosionForm" class="space-y-4">
+            <input type="hidden" id="issueId">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Título *</label>
+              <input type="text" id="title" required class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Equipamento</label>
+                <select id="equipment" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                  <option>Tubulação</option>
+                  <option>Tanque</option>
+                  <option>Vaso de pressão</option>
+                  <option>Trocador de calor</option>
+                  <option>Bomba</option>
+                  <option>Válvula</option>
+                  <option>Estrutura metálica</option>
+                  <option>Reator</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Local / TAG</label>
+                <input type="text" id="location" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Tipo de Corrosão</label>
+                <select id="corrosionType" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                  <option>Uniforme</option>
+                  <option>Pitting</option>
+                  <option>Galvânica</option>
+                  <option>Intergranular</option>
+                  <option>Por frestas</option>
+                  <option>Sob tensão</option>
+                  <option>Erosão</option>
+                  <option>Fadiga</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Severidade</label>
+                <select id="severity" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                  <option>Baixa</option>
+                  <option selected>Moderada</option>
+                  <option>Alta</option>
+                  <option>Crítica</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Material</label>
+              <input type="text" id="material" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="Ex: Aço carbono">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Espessura (mm)</label>
+                <input type="number" step="0.01" id="thickness" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Taxa (mm/ano)</label>
+                <input type="number" step="0.01" id="corrosionRate" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
+              <textarea id="description" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Status</label>
+              <select id="status" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                <option>Aberta</option>
+                <option>Em inspeção</option>
+                <option>Em tratamento</option>
+                <option>Concluída</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Imagens</label>
+              <input type="file" id="imageInput" accept="image/*" multiple class="w-full text-sm">
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button type="submit" class="flex-1 bg-orange-600 text-white px-4 py-2 rounded-lg">Salvar</button>
+              <button type="button" id="btnCancel" class="flex-1 border px-4 py-2 rounded-lg">Cancelar</button>
+            </div>
+            <div id="formMsg" class="hidden text-sm text-green-600 bg-green-50 px-3 py-2 rounded">✓ Salvo!</div>
+          </form>
+        </div>
+      </div>
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-lg shadow-md p-4 mb-4">
+          <div class="grid grid-cols-3 gap-3">
+            <input type="text" id="searchQuery" placeholder="Pesquisar..." class="px-3 py-2 border rounded-lg">
+            <select id="filterSeverity" class="px-3 py-2 border rounded-lg">
+              <option value="">Todas severidades</option>
+              <option>Baixa</option>
+              <option>Moderada</option>
+              <option>Alta</option>
+              <option>Crítica</option>
+            </select>
+            <select id="filterStatus" class="px-3 py-2 border rounded-lg">
+              <option value="">Todos status</option>
+              <option>Aberta</option>
+              <option>Em inspeção</option>
+              <option>Em tratamento</option>
+              <option>Concluída</option>
+            </select>
+          </div>
+        </div>
+        <div id="issueList" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <div id="tabCharts" class="hidden space-y-6">
+      <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-semibold mb-4">Análise PCM</h2>
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-lg">
+            <div class="text-sm text-orange-700">Total</div>
+            <div id="kpiTotal" class="text-3xl font-bold text-orange-900">0</div>
+          </div>
+          <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-lg">
+            <div class="text-sm text-red-700">Críticos</div>
+            <div id="kpiCritical" class="text-3xl font-bold text-red-900">0</div>
+          </div>
+          <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 p-4 rounded-lg">
+            <div class="text-sm text-yellow-700">Abertos</div>
+            <div id="kpiOpen" class="text-3xl font-bold text-yellow-900">0</div>
+          </div>
+          <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg">
+            <div class="text-sm text-blue-700">Taxa Média</div>
+            <div id="kpiRate" class="text-3xl font-bold text-blue-900">0.00</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h3 class="font-semibold mb-4">Equipamentos</h3>
+          <canvas id="chartEquipment"></canvas>
+        </div>
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h3 class="font-semibold mb-4">Tipos de Corrosão</h3>
+          <canvas id="chartType"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalAIAnalysis" class="hidden fixed inset-0 bg-black/50 items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-lg max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between">
+          <h2 class="text-xl font-semibold">🤖 Análise Automática - IA Offline</h2>
+          <button id="closeAIAnalysis" class="text-2xl">&times;</button>
+        </div>
+        <div id="aiAnalysisBody" class="p-6"></div>
+      </div>
+    </div>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/50 items-center justify-center p-4">
+      <div class="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between">
+          <h2 class="text-xl font-semibold">Detalhes</h2>
+          <button id="modalClose" class="text-2xl">&times;</button>
+        </div>
+        <div id="modalBody" class="p-6"></div>
+      </div>
+    </div>
+
+    <footer class="mt-12 text-sm text-slate-500 text-center">
+      <p>Sistema de Gestão de Corrosão - PCM com IA Offline © 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    const KEY = 'corrosion_v1';
+    let issues = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let imageData = [];
+    let charts = {};
+    const $ = id => document.getElementById(id);
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(issues)); }
+    function fmt(d) { return new Date(d).toLocaleString('pt-BR'); }
+
+    function sevColor(s) {
+      return {'Baixa':'bg-blue-100 text-blue-800','Moderada':'bg-yellow-100 text-yellow-800',
+        'Alta':'bg-orange-100 text-orange-800','Crítica':'bg-red-100 text-red-800'}[s]||'bg-slate-100';
+    }
+    function statColor(s) {
+      return {'Aberta':'bg-slate-100','Em inspeção':'bg-blue-100 text-blue-800',
+        'Em tratamento':'bg-yellow-100 text-yellow-800','Concluída':'bg-green-100 text-green-800'}[s]||'';
+    }
+
+    // IA OFFLINE - Base de Conhecimento
+    function generateOfflineAnalysis(issue) {
+      const analysis = {
+        risco: calculateRisk(issue),
+        causas6M: generate6MAnalysis(issue),
+        recomendacoes: generateRecommendations(issue),
+        planoAcao: generateActionPlan(issue)
+      };
+      
+      return formatAnalysisHTML(issue, analysis);
+    }
+
+    function calculateRisk(issue) {
+      let score = 0;
+      
+      // Severidade
+      const sevScores = {'Baixa':1,'Moderada':2,'Alta':3,'Crítica':4};
+      score += sevScores[issue.severity] || 2;
+      
+      // Taxa de corrosão
+      if (issue.corrosionRate) {
+        if (issue.corrosionRate > 1) score += 2;
+        else if (issue.corrosionRate > 0.5) score += 1;
+      }
+      
+      // Equipamento crítico
+      const criticalEquip = ['Vaso de pressão','Reator','Tubulação'];
+      if (criticalEquip.includes(issue.equipment)) score += 1;
+      
+      if (score >= 6) return 'CRÍTICO';
+      if (score >= 4) return 'ALTO';
+      if (score >= 2) return 'MÉDIO';
+      return 'BAIXO';
+    }
+
+    function generate6MAnalysis(issue) {
+      const causas = {
+        metodo: [],
+        maquina: [],
+        material: [],
+        maoObra: [],
+        medida: [],
+        meioAmbiente: []
+      };
+
+      // Análise baseada no tipo de corrosão
+      const tipoAnalise = {
+        'Uniforme': {
+          metodo: ['Falta de proteção catódica', 'Procedimento de pintura inadequado'],
+          material: ['Material sem revestimento adequado', 'Liga metálica incompatível com meio'],
+          meioAmbiente: ['Exposição contínua à umidade', 'Presença de eletrólitos']
+        },
+        'Pitting': {
+          metodo: ['Limpeza inadequada da superfície', 'Manutenção preventiva insuficiente'],
+          material: ['Defeitos pontuais no revestimento', 'Inclusões no metal base'],
+          meioAmbiente: ['Presença de íons cloreto', 'Água estagnada na superfície']
+        },
+        'Galvânica': {
+          metodo: ['Especificação incorreta de materiais', 'Isolamento elétrico ausente'],
+          material: ['Metais dissimilares em contato', 'Diferença de potencial elevada'],
+          meioAmbiente: ['Presença de eletrólito condutor']
+        },
+        'Erosão': {
+          maquina: ['Velocidade de fluxo excessiva', 'Turbulência no sistema'],
+          metodo: ['Filtração inadequada do fluido'],
+          material: ['Material com baixa resistência à abrasão']
+        }
+      };
+
+      const tipo = tipoAnalise[issue.corrosionType] || {};
+      Object.keys(tipo).forEach(cat => {
+        causas[cat].push(...tipo[cat]);
+      });
+
+      // Análise baseada no equipamento
+      if (issue.equipment === 'Tubulação') {
+        causas.maquina.push('Vibrações mecânicas', 'Juntas mal dimensionadas');
+        causas.medida.push('Monitoramento de espessura irregular');
+      }
+      if (issue.equipment === 'Tanque') {
+        causas.meioAmbiente.push('Condensação interna', 'Variação de temperatura');
+      }
+
+      // Análise baseada em taxa de corrosão
+      if (issue.corrosionRate && issue.corrosionRate > 0.5) {
+        causas.medida.push('Falta de inspeção periódica', 'Controle de pH inadequado');
+        causas.maoObra.push('Treinamento insuficiente da equipe');
+      }
+
+      // Preencher categorias vazias com causas genéricas
+      if (causas.metodo.length === 0) causas.metodo.push('Procedimento operacional desatualizado');
+      if (causas.maquina.length === 0) causas.maquina.push('Desgaste natural do equipamento');
+      if (causas.material.length === 0) causas.material.push('Envelhecimento do material');
+      if (causas.maoObra.length === 0) causas.maoObra.push('Necessidade de capacitação técnica');
+      if (causas.medida.length === 0) causas.medida.push('Sistema de medição requer calibração');
+      if (causas.meioAmbiente.length === 0) causas.meioAmbiente.push('Condições ambientais adversas');
+
+      return causas;
+    }
+
+    function generateRecommendations(issue) {
+      const recs = [];
+      
+      // Baseado em severidade
+      if (issue.severity === 'Crítica') {
+        recs.push('🔴 URGENTE: Parar operação e avaliar segurança estrutural');
+        recs.push('Realizar inspeção visual e ultrassom imediatamente');
+      }
+      
+      // Baseado em tipo
+      const tipoRecs = {
+        'Pitting': ['Aplicar revestimento epóxi de alta espessura', 'Implementar proteção catódica por anodos de sacrifício'],
+        'Galvânica': ['Instalar isoladores dielétricos entre metais', 'Aplicar revestimento isolante'],
+        'Uniforme': ['Renovar pintura de proteção', 'Implementar sistema de proteção catódica'],
+        'Erosão': ['Reduzir velocidade do fluido', 'Instalar filtros de partículas']
+      };
+      
+      if (tipoRecs[issue.corrosionType]) {
+        recs.push(...tipoRecs[issue.corrosionType]);
+      }
+      
+      // Taxa de corrosão
+      if (issue.corrosionRate && issue.corrosionRate > 0.5) {
+        recs.push('Aumentar frequência de inspeções para trimestral');
+        recs.push('Avaliar substituição do componente afetado');
+      }
+      
+      // Genéricas
+      recs.push('Documentar todas as intervenções realizadas');
+      recs.push('Treinar equipe em identificação de corrosão');
+      
+      return recs;
+    }
+
+    function generateActionPlan(issue) {
+      return {
+        curto: [
+          'Limpar e fotografar área afetada (0-7 dias)',
+          'Realizar medição de espessura detalhada (0-7 dias)',
+          'Aplicar tratamento anticorrosivo temporário (0-15 dias)'
+        ],
+        medio: [
+          'Implementar programa de inspeção periódica (1-3 meses)',
+          'Aplicar revestimento protetor definitivo (1-3 meses)',
+          'Revisar procedimentos operacionais (2-3 meses)'
+        ],
+        longo: [
+          'Avaliar substituição por material mais resistente (3-12 meses)',
+          'Implementar sistema de monitoramento contínuo (6-12 meses)',
+          'Elaborar plano de manutenção preditiva (6-12 meses)'
+        ]
+      };
+    }
+
+    function formatAnalysisHTML(issue, analysis) {
+      return `
+        <div class="space-y-6">
+          <!-- Resumo -->
+          <div class="bg-blue-50 p-4 rounded-lg">
+            <h3 class="font-semibold text-lg mb-2">📊 Resumo Executivo</h3>
+            <p class="text-sm">
+              Detectada corrosão do tipo <strong>${issue.corrosionType}</strong> em ${issue.equipment.toLowerCase()}.
+              Nível de risco classificado como <strong class="text-${analysis.risco==='CRÍTICO'?'red':'orange'}-600">${analysis.risco}</strong>.
+              ${issue.corrosionRate ? `Taxa de corrosão atual: ${issue.corrosionRate} mm/ano.` : ''}
+              Requer ação ${analysis.risco==='CRÍTICO'||analysis.risco==='ALTO'?'imediata':'programada'}.
+            </p>
+          </div>
+
+          <!-- Análise 6M -->
+          <div class="bg-white border rounded-lg p-4">
+            <h3 class="font-semibold text-lg mb-3">🔍 Análise 6M (Diagrama de Ishikawa)</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="border-l-4 border-blue-500 pl-3">
+                <h4 class="font-semibold text-sm text-blue-700">🔧 Método</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.metodo.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="border-l-4 border-orange-500 pl-3">
+                <h4 class="font-semibold text-sm text-orange-700">⚙️ Máquina</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.maquina.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="border-l-4 border-purple-500 pl-3">
+                <h4 class="font-semibold text-sm text-purple-700">🧪 Material</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.material.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="border-l-4 border-green-500 pl-3">
+                <h4 class="font-semibold text-sm text-green-700">👷 Mão de Obra</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.maoObra.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="border-l-4 border-yellow-500 pl-3">
+                <h4 class="font-semibold text-sm text-yellow-700">📏 Medida</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.medida.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="border-l-4 border-teal-500 pl-3">
+                <h4 class="font-semibold text-sm text-teal-700">🌡️ Meio Ambiente</h4>
+                <ul class="text-xs mt-1 space-y-1">
+                  ${analysis.causas6M.meioAmbiente.map(c => `<li>• ${c}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Avaliação de Risco -->
+          <div class="bg-${analysis.risco==='CRÍTICO'?'red':'orange'}-50 p-4 rounded-lg border border-${analysis.risco==='CRÍTICO'?'red':'orange'}-200">
+            <h3 class="font-semibold text-lg mb-2">⚠️ Avaliação de Risco</h3>
+            <div class="text-sm">
+              <p class="mb-2">Nível de Risco: <strong class="text-${analysis.risco==='CRÍTICO'?'red':'orange'}-600 text-lg">${analysis.risco}</strong></p>
+              <p class="text-xs text-slate-600">
+                ${analysis.risco === 'CRÍTICO' ? 'Ação imediata necessária. Risco de falha estrutural.' :
+                  analysis.risco === 'ALTO' ? 'Requer atenção prioritária nas próximas 48-72h.' :
+                  analysis.risco === 'MÉDIO' ? 'Programar intervenção em até 30 dias.' :
+                  'Monitorar e incluir em próxima manutenção programada.'}
+              </p>
+            </div>
+          </div>
+
+          <!-- Recomendações -->
+          <div class="bg-white border rounded-lg p-4">
+            <h3 class="font-semibold text-lg mb-3">💡 Recomendações Prioritárias</h3>
+            <ol class="text-sm space-y-2">
+              ${analysis.recomendacoes.map((r, i) => `<li class="flex gap-2"><span class="font-semibold">${i+1}.</span><span>${r}</span></li>`).join('')}
+            </ol>
+          </div>
+
+          <!-- Plano de Ação -->
+          <div class="bg-white border rounded-lg p-4">
+            <h3 class="font-semibold text-lg mb-3">📋 Plano de Ação Sugerido</h3>
+            <div class="space-y-3">
+              <div>
+                <h4 class="font-semibold text-sm text-red-600 mb-1">⏱️ Curto Prazo (0-30 dias)</h4>
+                <ul class="text-xs space-y-1">
+                  ${analysis.planoAcao.curto.map(a => `<li>• ${a}</li>`).join('')}
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-semibold text-sm text-orange-600 mb-1">📅 Médio Prazo (1-3 meses)</h4>
+                <ul class="text-xs space-y-1">
+                  ${analysis.planoAcao.medio.map(a => `<li>• ${a}</li>`).join('')}
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-semibold text-sm text-blue-600 mb-1">🎯 Longo Prazo (3-12 meses)</h4>
+                <ul class="text-xs space-y-1">
+                  ${analysis.planoAcao.longo.map(a => `<li>• ${a}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-green-50 p-3 rounded text-xs text-green-800">
+            ✓ Análise gerada automaticamente pela IA Offline baseada em regras de engenharia de corrosão.
+            Sistema 100% gratuito e offline.
+          </div>
+        </div>
+      `;
+    }
+
+    function analyzeWithOfflineAI(id) {
+      const issue = issues.find(i => i.id === id);
+      if (!issue) return;
+
+      $('modalAIAnalysis').classList.remove('hidden');
+      $('modalAIAnalysis').classList.add('flex');
+      
+      // Simular loading
+      $('aiAnalysisBody').innerHTML = '<div class="flex flex-col items-center py-12"><div class="spinner mb-4"></div><p class="text-slate-600">Analisando dados...</p></div>';
+      
+      setTimeout(() => {
+        const analysis = generateOfflineAnalysis(issue);
+        
+        // Salvar análise
+        const issueIndex = issues.findIndex(i => i.id === id);
+        issues[issueIndex].aiAnalysis = analysis;
+        save();
+        
+        $('aiAnalysisBody').innerHTML = analysis;
+      }, 1500);
+    }
+
+    function render() {
+      const q = $('searchQuery').value.toLowerCase();
+      const sev = $('filterSeverity').value;
+      const stat = $('filterStatus').value;
+      const filtered = issues.filter(i => {
+        const txt = (i.title+' '+i.location+' '+i.description).toLowerCase();
+        return (!q||txt.includes(q))&&(!sev||i.severity===sev)&&(!stat||i.status===stat);
+      });
+      const list = $('issueList');
+      list.innerHTML = filtered.length ? '' : '<div class="bg-white p-8 rounded shadow text-center text-slate-500">Nenhum registro</div>';
+      filtered.forEach(i => {
+        const div = document.createElement('div');
+        div.className = 'bg-white rounded shadow p-4 hover:shadow-lg';
+        div.innerHTML = `
+          <div class="flex gap-4">
+            <div class="w-16 h-16 rounded bg-slate-100 flex-shrink-0">
+              ${i.images?.length?`<img src="${i.images[0]}" class="w-full h-full object-cover rounded">`:'<div class="h-full flex items-center justify-center text-xs text-slate-400">-</div>'}
+            </div>
+            <div class="flex-1">
+              <div class="flex justify-between mb-2">
+                <div>
+                  <h3 class="font-semibold">${i.title}</h3>
+                  <div class="text-xs text-slate-500">${i.equipment} • ${i.corrosionType}</div>
+                </div>
+                <div>
+                  <span class="text-xs px-2 py-1 rounded ${sevColor(i.severity)}">${i.severity}</span>
+                  <span class="text-xs px-2 py-1 rounded ml-1 ${statColor(i.status)}">${i.status}</span>
+                </div>
+              </div>
+              <div class="flex gap-2 mt-3">
+                <button onclick="view('${i.id}')" class="text-xs border px-3 py-1 rounded">Ver</button>
+                <button onclick="edit('${i.id}')" class="text-xs border px-3 py-1 rounded">Editar</button>
+                <button onclick="analyzeWithOfflineAI('${i.id}')" class="text-xs border border-purple-300 bg-purple-50 text-purple-700 px-3 py-1 rounded">🤖 Analisar</button>
+                <button onclick="del('${i.id}')" class="text-xs border border-red-300 text-red-600 px-3 py-1 rounded">Excluir</button>
+              </div>
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function view(id) {
+      const i = issues.find(x=>x.id===id);
+      if(!i) return;
+      $('modalBody').innerHTML = `
+        <h3 class="font-semibold text-lg mb-4">${i.title}</h3>
+        <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+          <div><b>Equipamento:</b> ${i.equipment}</div>
+          <div><b>Local:</b> ${i.location||'-'}</div>
+          <div><b>Tipo:</b> ${i.corrosionType}</div>
+          <div><b>Severidade:</b> ${i.severity}</div>
+          ${i.thickness?`<div><b>Espessura:</b> ${i.thickness}mm</div>`:''}
+          ${i.corrosionRate?`<div><b>Taxa:</b> ${i.corrosionRate}mm/ano</div>`:''}
+        </div>
+        ${i.description?`<p class="text-sm mb-4">${i.description}</p>`:''}
+        ${i.aiAnalysis?`
+          <div class="border-t pt-4 mt-4">
+            <h4 class="font-semibold mb-2">🤖 Análise Automática:</h4>
+            <div class="bg-purple-50 p-4 rounded text-sm max-h-96 overflow-y-auto">${i.aiAnalysis}</div>
+          </div>
+        `:''}
+        ${i.images?.length?i.images.map(img=>`<img src="${img}" class="w-full rounded mb-2">`).join(''):''}
+        <div class="text-xs text-slate-400 mt-4">Criado: ${fmt(i.createdAt)}</div>
+      `;
+      $('modal').classList.remove('hidden');
+      $('modal').classList.add('flex');
+    }
+
+    function edit(id) {
+      const i = issues.find(x=>x.id===id);
+      if(!i) return;
+      $('issueId').value = i.id;
+      $('title').value = i.title;
+      $('equipment').value = i.equipment;
+      $('location').value = i.location||'';
+      $('corrosionType').value = i.corrosionType;
+      $('severity').value = i.severity;
+      $('material').value = i.material||'';
+      $('thickness').value = i.thickness||'';
+      $('corrosionRate').value = i.corrosionRate||'';
+      $('description').value = i.description||'';
+      $('status').value = i.status;
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function del(id) {
+      if(!confirm('Excluir?')) return;
+      issues = issues.filter(i=>i.id!==id);
+      save(); render();
+    }
+
+    $('corrosionForm').onsubmit = async e => {
+      e.preventDefault();
+      const id = $('issueId').value || crypto.randomUUID();
+      const existing = issues.find(i=>i.id===id);
+      const issue = {
+        id, title:$('title').value||'Sem título', equipment:$('equipment').value,
+        location:$('location').value, corrosionType:$('corrosionType').value,
+        severity:$('severity').value, material:$('material').value,
+        thickness:$('thickness').value?+$('thickness').value:null,
+        corrosionRate:$('corrosionRate').value?+$('corrosionRate').value:null,
+        description:$('description').value, status:$('status').value,
+        images:imageData.length?imageData:existing?.images||[],
+        aiAnalysis: existing?.aiAnalysis || null,
+        createdAt:existing?.createdAt||new Date().toISOString()
+      };
+      if(existing) issues[issues.findIndex(i=>i.id===id)] = issue;
+      else issues.unshift(issue);
+      save(); render();
+      $('corrosionForm').reset(); $('issueId').value=''; imageData=[];
+      $('formMsg').classList.remove('hidden');
+      setTimeout(()=>$('formMsg').classList.add('hidden'),2000);
+    };
+
+    $('imageInput').onchange = async e => {
+      imageData = [];
+      for(let f of e.target.files) {
+        const r = new FileReader();
+        imageData.push(await new Promise(ok=>{r.onload=()=>ok(r.result);r.readAsDataURL(f);}));
+      }
+    };
+
+    $('btnCancel').onclick = () => { $('corrosionForm').reset(); $('issueId').value=''; imageData=[]; };
+    $('searchQuery').oninput = render;
+    $('filterSeverity').onchange = render;
+    $('filterStatus').onchange = render;
+
+    $('btnTabList').onclick = () => {
+      $('tabList').classList.remove('hidden');
+      $('tabCharts').classList.add('hidden');
+      $('btnTabList').className = 'px-4 py-2 rounded-lg bg-orange-600 text-white';
+      $('btnTabCharts').className = 'px-4 py-2 rounded-lg bg-white text-slate-700';
+    };
+
+    $('btnTabCharts').onclick = () => {
+      $('tabList').classList.add('hidden');
+      $('tabCharts').classList.remove('hidden');
+      $('btnTabList').className = 'px-4 py-2 rounded-lg bg-white text-slate-700';
+      $('btnTabCharts').className = 'px-4 py-2 rounded-lg bg-orange-600 text-white';
+      renderCharts();
+    };
+
+    $('btnNew').onclick = () => {
+      $('corrosionForm').reset(); $('issueId').value=''; imageData=[];
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+
+    $('btnExport').onclick = () => {
+      if(!issues.length) { alert('Nenhum registro'); return; }
+      const csv = [['Título','Equipamento','Tipo','Severidade','Status','Criado'],
+        ...issues.map(i=>[i.title,i.equipment,i.corrosionType,i.severity,i.status,i.createdAt])]
+        .map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+      a.download = 'corrosao.csv';
+      a.click();
+    };
+
+    $('btnClear').onclick = () => {
+      if(confirm('Limpar tudo?')) { issues=[]; save(); render(); }
+    };
+
+    $('modalClose').onclick = () => {
+      $('modal').classList.add('hidden');
+      $('modal').classList.remove('flex');
+    };
+
+    $('closeAIAnalysis').onclick = () => {
+      $('modalAIAnalysis').classList.add('hidden');
+      $('modalAIAnalysis').classList.remove('flex');
+    };
+
+    function renderCharts() {
+      $('kpiTotal').textContent = issues.length;
+      $('kpiCritical').textContent = issues.filter(i=>i.severity==='Crítica').length;
+      $('kpiOpen').textContent = issues.filter(i=>i.status!=='Concluída').length;
+      const avg = issues.filter(i=>i.corrosionRate).reduce((s,i)=>s+i.corrosionRate,0)/(issues.filter(i=>i.corrosionRate).length||1);
+      $('kpiRate').textContent = avg.toFixed(2);
+
+      const eqData = {};
+      issues.forEach(i=>eqData[i.equipment]=(eqData[i.equipment]||0)+1);
+      if(charts.eq) charts.eq.destroy();
+      charts.eq = new Chart($('chartEquipment'),{type:'bar',data:{labels:Object.keys(eqData),datasets:[{data:Object.values(eqData),backgroundColor:'#ea580c'}]}});
+
+      const tData = {};
+      issues.forEach(i=>tData[i.corrosionType]=(tData[i.corrosionType]||0)+1);
+      if(charts.t) charts.t.destroy();
+      charts.t = new Chart($('chartType'),{type:'pie',data:{labels:Object.keys(tData),datasets:[{data:Object.values(tData),backgroundColor:['#ea580c','#f97316','#fb923c','#fdba74','#fed7aa','#2563eb','#3b82f6','#60a5fa']}]}});
+    }
+
+    render();
+  </script>
+</body>
+</html>
